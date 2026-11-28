@@ -19,8 +19,7 @@
                                         <tr>
                                             <td id="header_wrapper" style="padding:10px;display: block;">
                                                 <div width="40%" style="margin:0; float: left;">
-                                                    <img src="{{ $in_data["store"]["logo"] }}" alt="{{ config("web.webapp.env.app_name") }}"
-                                                    style="display:inline-block;height:auto;vertical-align:middle;margin-right:10px;max-width:200px;width:auto;max-height:80px"/>
+                                                    <img src="{{ $message->embed(public_path($in_data["store"]["logo_path"])) }}" alt="{{ config("web.webapp.env.app_name") }}" style="display:inline-block;height:auto;vertical-align:middle;margin-right:10px;max-width:200px;width:auto;max-height:80px"/>
                                                 </div>
                                                 <div width="60%" style="margin:0; float: right;">
                                                     <ul style="list-style: circle;">

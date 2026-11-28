@@ -17,8 +17,8 @@ if ("local" == $_ENV["APP_ENV"]) {
 
 return [
     "is_active" => 1,
-    "logo" => $_ENV["APP_URL"] . "/store/logo.png",
-    "mail" => "flubbi@gmail.com",
+    "logo_path" => "assets/images/logo.png",
+    "mail" => $_ENV["MAIL_FROM_ADDRESS"] ?? "support@flubbi.in",
     "phone" => "+91 97255 48209",
     "wapp_phone" => "+91 97255 48209",
     "location" => "SF 18, 3rd floor, Shrimad Bhawan, Opp. Kanta Stri Vikas Grouh, Debhar Road, Rajkot 360002",
@@ -42,8 +42,8 @@ return [
         ],
     ],
     "footer_contact_us" => [
-        "text" => "If you have questions about your order, you can email us at",
-        "mail" => ""
+        "text" => "If you have any questions, you can email us at",
+        "mail" => $_ENV["MAIL_FROM_ADDRESS"] ?? "support@flubbi.in"
     ],
     "default_subject" => $_ENV["APP_NAME"],
     "default_body_text" => $_ENV["APP_NAME"],

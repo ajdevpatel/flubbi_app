@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 use App\Mail\SendMail;
 
 abstract class Controller
@@ -95,7 +96,7 @@ abstract class Controller
             Mail::to($to_mail)->send(new SendMail($in_data));
             return true;
         } catch (\Exception $e) {
-            #$e->getMessage();
+            Log::warning("Mail send failed: " . $e->getMessage());
             return false;
         }
     }

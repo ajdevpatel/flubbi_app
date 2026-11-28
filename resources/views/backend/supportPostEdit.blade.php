@@ -21,7 +21,7 @@
     </div>
 
 
-    <form action="{{ route('_supportPostEdit', ['key' => $data->ticket_no]) }}" class="add-new-user pt-0"
+    <form action="{{ route('_supportPostEdit', ['key' => $data->p_id]) }}" class="add-new-user pt-0"
         id="_supportUpdateModule" method="POST" enctype="multipart/form-data">
         @csrf
         <input type="hidden" name="id" value="{{ $data->p_id }}" />
@@ -33,21 +33,7 @@
                         <div class="row">
                             <div class="mb-3">
                                 <h5 class="text-danger mb-0 btn rounded-pill btn-outline-danger waves-effect">
-                                    Ticket is currently -
-                                    @if ($data->status == 'open')
-                                        Open
-                                    @elseif($data->status == 'processing')
-                                        Processing
-                                    @elseif($data->status == 'close/no response')
-                                        Close/No
-                                        Response
-                                    @elseif($data->status == 'hold')
-                                        Hold
-                                    @elseif($data->status == 'reopen')
-                                        Reopen
-                                    @elseif($data->status == 'solve')
-                                        solve
-                                    @endif
+                                    Ticket is currently - {{ $statuses[$data->status] ?? ucfirst((string) $data->status) }}
                                 </h5>
                             </div>
                             <div class="mb-3">
@@ -116,21 +102,15 @@
                             <div class="mb-3">
                                 <label class="form-label" for="type">Status</label>
                                 <select name="status" class="form-select" data-allow-clear="true">
-                                    <option @if ($data->status == 'open') selected @endif value="open">Open</option>
-                                    <option @if ($data->status == 'processing') selected @endif value="processing">Processing
-                                    </option>
-                                    <option @if ($data->status == 'close/no response') selected @endif value="close/no response">
-                                        Close/No
-                                        Response</option>
-                                    <option @if ($data->status == 'hold') selected @endif value="hold">Hold</option>
-                                    <option @if ($data->status == 'reopen') selected @endif value="reopen">Re-open
-                                    </option>
-                                    <option @if ($data->status == 'solve') selected @endif value="solve">Solve</option>
+                                    @foreach ($statuses as $status_key => $status_label)
+                                        <option @selected($data->status == $status_key) value="{{ $status_key }}">{{ $status_label }}</option>
+                                    @endforeach
                                 </select>
+                                <small class="text-muted">The customer gets an email when the status changes.</small>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label" for="name">Remarks</label>
-                                <textarea name="remarks" class="form-control" rows="6" placeholder="remarks" required>{{ $data->message }}</textarea>
+                                <label class="form-label" for="name">Remarks (shown to the customer)</label>
+                                <textarea name="remarks" class="form-control" rows="6" maxlength="2000" placeholder="Reply to the customer" required>{{ $data->admin_reply }}</textarea>
                             </div>
                             <div class="mb-3">
                                 <button type="submit" class="btn btn-label-linkedin me-sm-3 ">

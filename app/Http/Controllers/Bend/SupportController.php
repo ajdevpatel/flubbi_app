@@ -13,6 +13,12 @@ use Illuminate\Support\Facades\Auth;
 
 class SupportController extends Controller
 {
+    public const STATUSES = [
+        "open" => "Open",
+        "in_progress" => "In Progress",
+        "resolved" => "Resolved",
+        "closed" => "Closed",
+    ];
 
     public function supportPostIndex(Request $request)
     {
@@ -122,21 +128,45 @@ class SupportController extends Controller
         if ($request->ajax() && "POST" === $request->method()) {
             Validator::make($request->all(), [
                 "id" => "required|exists:support_tickets,id",
-                "status" => "required|in:open,processing,close/no response,hold,reopen,solve",
+                "status" => "required|in:" . implode(",", array_keys(self::STATUSES)),
+                "remarks" => "nullable|string|max:2000",
             ])->validate();
 
             try {
-                DB::beginTransaction();
-                DB::table("support_tickets")
+                $ticket = DB::table("support_tickets")->select([
+                    "support_tickets.id",
+                    "support_tickets.ticket_no",
+                    "support_tickets.status",
+                    "support_tickets.resolved_at",
+                    "users.name",
+                    "users.email",
+                    "support_reasons.label as reason_label",
+                ])->leftJoin("users", "users.id", "=", "support_tickets.user_id")
+                    ->leftJoin("support_reasons", "support_reasons.id", "=", "support_tickets.reason_id")
                     ->where("support_tickets.id", $request->id)
+                    ->first();
+
+                $status = (string) $request->status;
+                $remarks = trim((string) $request->input("remarks"));
+                $now = $this->currentDataTime();
+
+                DB::table("support_tickets")
+                    ->where("support_tickets.id", $ticket->id)
                     ->update([
-                        "status" => $request->status,
-                        "updated_by" => $this->getLoginUserId(),
-                        "updated_at" => $this->currentDataTime(),
+                        "status" => $status,
+                        "admin_reply" => "" !== $remarks ? $remarks : null,
+                        "resolved_at" => in_array($status, ["resolved", "closed"], true) ? ($ticket->resolved_at ?: $now) : null,
+                        "updated_at" => $now,
                     ]);
 
-                DB::commit();
-                return response()->json(["message" => "You have successfully added your data."], 200);
+                $message = "Ticket updated.";
+                if ($status !== $ticket->status) {
+                    $message .= $this->notifyStatusChange($ticket, $status, $remarks)
+                        ? " The customer is being notified by email."
+                        : " No email was sent (the customer has no email address or mail is turned off).";
+                }
+
+                return response()->json(["message" => $message], 200);
             } catch (\Exception $e) {
                 return response()->json([
                     "errors" => [
@@ -156,7 +186,7 @@ class SupportController extends Controller
             "support_tickets.status",
             "support_tickets.created_at",
             "support_tickets.updated_at",
-            "support_tickets.message",
+            "support_tickets.admin_reply",
             "support_reasons.label as reason_label",
             "users.uuid as u_uuid",
         ])->leftJoin("users", function ($join) {
@@ -170,8 +200,35 @@ class SupportController extends Controller
         if (null != $table_data) {
             return view("backend.supportPostEdit", [
                 "data" => $table_data,
+                "statuses" => self::STATUSES,
             ]);
         }
         return redirect()->route("_supportPostIndex")->withErrors("please check edit records and try again.");
+    }
+
+    private function notifyStatusChange($ticket, string $status, string $remarks): bool
+    {
+        if (empty($ticket->email) || 1 != config("web.mail.is_active")) {
+            return false;
+        }
+
+        $to_mail = (string) $ticket->email;
+        $in_data = [
+            "subject" => "Support ticket " . $ticket->ticket_no . " is now " . self::STATUSES[$status],
+            "body_text" => view("mail.supportTicketStatus", [
+                "name" => !empty($ticket->name) ? ucwords((string) $ticket->name) : "Customer",
+                "ticket_no" => (string) $ticket->ticket_no,
+                "reason" => (string) $ticket->reason_label,
+                "status_label" => self::STATUSES[$status],
+                "remarks" => $remarks,
+                "url" => route("_userSupport"),
+            ])->render(),
+        ];
+
+        app()->terminating(function () use ($to_mail, $in_data) {
+            $this->sendMail($to_mail, $in_data);
+        });
+
+        return true;
     }
 }
