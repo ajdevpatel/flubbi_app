@@ -100,6 +100,7 @@ Route::prefix(config("web.webapp.backend_slug"))->middleware(BendAuth::class)->g
 
     Route::controller(SettingsController::class)->group(function () {
         Route::match(["get", "post"], "/settings", "webOptionPostIndex")->name("_webOptionPostIndex");
+        Route::match(["get", "post"], "/video-guides", "videoGuidesIndex")->name("_videoGuidesIndex");
         Route::get("/message-onfiguration", "messageConfigurationPostIndex")->name("_messageConfigurationPostIndex");
         Route::match(["get", "post"], "/message-configuration/{key}", "messageConfigurationEdit")->name("_messageConfigurationEdit");
     });

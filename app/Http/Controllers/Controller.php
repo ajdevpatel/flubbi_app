@@ -101,6 +101,13 @@ abstract class Controller
         }
     }
 
+    public function youtubeVideoId(string $url): string
+    {
+        $pattern = '~^(?:https?://)?(?:www\.|m\.)?(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:shorts/|embed/|live/|watch\?(?:.*&)?v=))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])~i';
+
+        return preg_match($pattern, trim($url), $match) ? $match[1] : "";
+    }
+
     public function sendTwoFactorOtpSMS(int $phone = 0, int $otp = 0, int $otp_id = 0)
     {
         if (app()->environment("local")) {

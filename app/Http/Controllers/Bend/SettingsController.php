@@ -34,6 +34,43 @@ class SettingsController extends Controller
         ]);
     }
 
+    public function videoGuidesIndex(Request $request)
+    {
+        $guides = config("web.guides", []);
+
+        if ($request->ajax() && "POST" === $request->method()) {
+            Validator::make($request->all(), [
+                "guide" => "required|in:" . implode(",", array_keys($guides)),
+                "video" => "required|string|max:255",
+                "video_type" => "required|in:auto,short,long",
+            ])->validate();
+
+            $video = trim((string) $request->video);
+            if ("" === $this->youtubeVideoId($video)) {
+                return response()->json([
+                    "errors" => ["message" => ["Please enter a valid YouTube video link."]]
+                ], 422);
+            }
+
+            $video_key = $guides[$request->guide]["video_key"];
+            DB::table("options")->updateOrInsert(["key" => $video_key], ["value" => $video]);
+            DB::table("options")->updateOrInsert(["key" => $video_key . "_type"], ["value" => (string) $request->video_type]);
+
+            return response()->json(["message" => $guides[$request->guide]["label"] . " video has been updated."], 200);
+        }
+
+        $keys = [];
+        foreach ($guides as $guide) {
+            $keys[] = $guide["video_key"];
+            $keys[] = $guide["video_key"] . "_type";
+        }
+
+        return view("backend.videoGuidesIndex", [
+            "guides" => $guides,
+            "options" => DB::table("options")->whereIn("key", $keys)->pluck("value", "key"),
+        ]);
+    }
+
     public function messageConfigurationPostIndex(Request $request)
     {
         $message_configuration = DB::table("message_configuration")->select([

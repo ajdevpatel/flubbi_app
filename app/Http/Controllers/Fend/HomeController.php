@@ -200,19 +200,20 @@ class HomeController extends Controller
             abort(404);
         }
 
-        $video_url = (string) DB::table("options")->where("key", $guides[$guide]["video_key"])->value("value");
+        $video_key = $guides[$guide]["video_key"];
+        $options = DB::table("options")->whereIn("key", [$video_key, $video_key . "_type"])->pluck("value", "key");
 
-        $video_id = "";
-        if (preg_match('~(?:youtu\.be/|[?&]v=|/embed/|/shorts/|/live/)([A-Za-z0-9_-]{11})~', $video_url, $match)) {
-            $video_id = $match[1];
-        }
+        $video_url = (string) ($options[$video_key] ?? "");
+        $video_type = (string) ($options[$video_key . "_type"] ?? "auto");
+        $video_id = $this->youtubeVideoId($video_url);
 
         return view("frontend.videoGuideIndex", [
             "guides" => $guides,
             "guide_slug" => $guide,
             "guide" => $guides[$guide],
             "video_id" => $video_id,
-            "video_vertical" => "" !== $video_id && str_contains($video_url, "/shorts/"),
+            "video_vertical" => "" !== $video_id
+                && ("short" === $video_type || ("long" !== $video_type && str_contains($video_url, "/shorts/"))),
         ]);
     }
 
