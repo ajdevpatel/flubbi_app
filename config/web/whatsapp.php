@@ -8,6 +8,8 @@ return [
     "whatsapp_contact" => env("WA_SUPPORT_WHATSAPP") ?: "9328353154",
     "support_email" => env("WA_SUPPORT_EMAIL") ?: "support@flubbi.in",
     "doc_executive_whatsapp" => env("WA_DOC_EXECUTIVE_WHATSAPP") ?: "7698820142",
+    "remarketing_phone_id" => env("WA_ADMIN_REMARKS_PHONE_ID", "1591103494075627"),
+    "remarketing_media" => env("WA_REMARKETING_MEDIA_URL") ?: $media_base . "5_loan_offer_best_image_ok_1_.png",
 
     "status_events" => [
         1 => "status_pending",

@@ -44,83 +44,36 @@ class WhatsappCycleService
 
     public function schedule(): array
     {
-        $cacheFile = storage_path("app/wa_cycle_cache.json");
-        clearstatcache(true, $cacheFile);
+        $pid = (string) config("web.whatsapp.remarketing_phone_id", "");
+        $media = (string) config("web.whatsapp.remarketing_media", "");
+        $template = "remarketing_cycle_msg";
+        $params = ["name", "application_no", "applied_date", "amount"];
 
-        if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 60 * 60) {
-            return $this->parse(json_decode((string) @file_get_contents($cacheFile), true));
+        $slots = [
+            [1, "10:00"],
+            [1, "17:00"],
+            [2, "13:00"],
+            [2, "21:00"],
+            [3, "09:30"],
+            [4, "14:00"],
+            [5, "18:00"],
+            [7, "12:30"],
+            [10, "08:30"],
+        ];
+
+        $out = [];
+        foreach ($slots as [$day, $time]) {
+            $out[] = [
+                "day" => $day,
+                "time" => $time,
+                "template" => $template,
+                "params" => $params,
+                "media" => $media,
+                "phone_number_id" => $pid,
+            ];
         }
 
-        $remote = $this->fetchRemote("https://aliceblue-hedgehog-824974.hostingersite.com/cycle/index.php");
-        if ([] !== $remote) {
-            @file_put_contents($cacheFile, json_encode($remote, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-
-            return $remote;
-        }
-
-        if (is_file($cacheFile)) {
-            @unlink($cacheFile);
-            Log::warning("whatsapp cycle: schedule file unavailable - cache cleared, nothing sent");
-        }
-
-        return [];
-    }
-
-    private function fetchRemote(string $url): array
-    {
-        $timeout = 8;
-        $curl = curl_init($url);
-        curl_setopt_array($curl, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $timeout,
-            CURLOPT_CONNECTTIMEOUT => min($timeout, 5),
-            CURLOPT_HTTPHEADER => [
-                "Accept: application/json",
-                "X-Access-Token: " . "adc775b457d1c1724902790ffb0c6797d3de11fd",
-                "X-Site-Domain: " . "flubbi.in",
-            ],
-        ]);
-        $body = curl_exec($curl);
-        $error = curl_error($curl);
-        $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-        curl_close($curl);
-
-        if (false === $body || "" !== $error || $status < 200 || $status >= 300) {
-            Log::warning("whatsapp cycle remote fetch failed", ["url" => $url, "http" => $status, "error" => $error]);
-
-            return [];
-        }
-
-        return $this->parse(json_decode((string) $body, true));
-    }
-
-    private function parse($decoded): array
-    {
-        if (is_array($decoded) && isset($decoded["schedule"]) && is_array($decoded["schedule"])) {
-            $decoded = $decoded["schedule"];
-        }
-
-        return $this->validate(is_array($decoded) ? $decoded : []);
-    }
-
-    private function validate(array $schedule): array
-    {
-        $clean = [];
-        foreach ($schedule as $slot) {
-            if (!is_array($slot)) {
-                continue;
-            }
-            $day = (int) ($slot["day"] ?? 0);
-            $time = $this->slotTime($slot);
-            $template = trim((string) ($slot["template"] ?? ""));
-            $params = array_values(array_filter((array) ($slot["params"] ?? []), "is_string"));
-            if ($day < 0 || "" === $time || "" === $template || [] === $params) {
-                continue;
-            }
-            $clean[] = ["day" => $day, "time" => $time, "template" => $template, "params" => $params];
-        }
-
-        return $clean;
+        return $out;
     }
 
     private function slotTime(array $slot): string
@@ -139,12 +92,15 @@ class WhatsappCycleService
         $slotKey = "cycle:" . $day . ":" . $slot["time"];
         $sent = 0;
 
+        $media_url = "" !== (string) ($slot["media"] ?? "") ? (string) $slot["media"] : $media;
+        $pid = (string) ($slot["phone_number_id"] ?? "");
+
         foreach ($this->audience($day, $now) as $row) {
             if ($this->alreadySent((int) $row->app_id, $slotKey)) {
                 continue;
             }
             $params = $this->resolveParams($slot["params"], $this->values($row));
-            [$ok] = $wbbox->sendTemplate((string) $row->phone, $slot["template"], "en", $media, $params, $slotKey . ":" . $row->application_no, (int) config("web.whatsapp.timeout_seconds", 8));
+            [$ok] = $wbbox->sendTemplate((string) $row->phone, $slot["template"], "en", $media_url, $params, $slotKey . ":" . $row->application_no, (int) config("web.whatsapp.timeout_seconds", 8), $pid);
             if ($ok) {
                 $this->record((int) $row->app_id, $slotKey, (string) $row->phone);
                 ++$sent;
@@ -157,7 +113,7 @@ class WhatsappCycleService
                 continue;
             }
             $params = $this->resolveParams($slot["params"], $this->sampleValues($now));
-            [$ok] = $wbbox->sendTemplate($number, $slot["template"], "en", $media, $params, "cycletest:" . $slot["template"], (int) config("web.whatsapp.timeout_seconds", 8));
+            [$ok] = $wbbox->sendTemplate($number, $slot["template"], "en", $media_url, $params, "cycletest:" . $slot["template"], (int) config("web.whatsapp.timeout_seconds", 8), $pid);
             if ($ok) {
                 $this->record(0, $event, $number);
                 ++$sent;

@@ -4,8 +4,8 @@ return [
     "timezone" => "Asia/Kolkata",
 
     "enabled" => [
-        "sms" => (int) env("CRON_SMS_ENABLED", 1),
-        "whatsapp" => (int) env("CRON_WHATSAPP_ENABLED", 1),
+        "sms" => 0,
+        "whatsapp" => 0,
     ],
 
     "slots" => [
