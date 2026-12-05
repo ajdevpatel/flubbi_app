@@ -105,3 +105,6 @@ Thumbs.db
 ehthumbs.db
 desktop.ini
 $RECYCLE.BIN/
+
+# ----------------------------------------------------------- lonx static site
+/ajax/

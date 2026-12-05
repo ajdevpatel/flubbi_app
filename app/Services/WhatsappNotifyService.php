@@ -61,7 +61,8 @@ class WhatsappNotifyService
             $media,
             $params,
             $event . ":" . $reference,
-            (int) config("web.whatsapp.timeout_seconds", 8)
+            (int) config("web.whatsapp.timeout_seconds", 8),
+            (string) ($cfg["phone_number_id"] ?? "")
         );
 
         if ($ok) {

@@ -17,9 +17,14 @@ class WbboxService
         return "unified" !== $cfg["mode"] || "" !== $cfg["from"];
     }
 
-    public function sendTemplate(string $phone, string $template, string $language, string $media, array $bodyParams, string $callback = "", int $timeout = 0): array
+    public function sendTemplate(string $phone, string $template, string $language, string $media, array $bodyParams, string $callback = "", int $timeout = 0, string $phoneNumberId = ""): array
     {
         $cfg = $this->connection();
+
+        if ("" !== $phoneNumberId && ctype_digit($phoneNumberId)) {
+            $cfg["api_url"] = preg_replace('#/\d+/messages#', "/" . $phoneNumberId . "/messages", $cfg["api_url"]);
+        }
+
         $to = "91" . $phone;
         $media = trim($media);
 
@@ -36,7 +41,7 @@ class WbboxService
             $components[] = [
                 "type" => "body",
                 "parameters" => array_map(
-                    fn ($text) => ["type" => "text", "text" => (string) $text],
+                    fn($text) => ["type" => "text", "text" => (string) $text],
                     array_values($bodyParams)
                 ),
             ];
