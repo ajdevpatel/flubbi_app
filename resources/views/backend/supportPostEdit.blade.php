@@ -124,6 +124,61 @@
 
         </div>
     </form>
+
+    @php
+        $historyBadges = [
+            'open' => ['bg-label-warning', 'Open'],
+            'in_progress' => ['bg-label-info', 'In Progress'],
+            'processing' => ['bg-label-info', 'Processing'],
+            'hold' => ['bg-label-primary', 'Hold'],
+            'reopen' => ['bg-label-info', 'Re-open'],
+            'resolved' => ['bg-label-success', 'Resolved'],
+            'solve' => ['bg-label-success', 'Solve'],
+            'closed' => ['bg-label-secondary', 'Closed'],
+            'close/no response' => ['bg-label-danger', 'Close/No Response'],
+        ];
+    @endphp
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <h5 class="card-header">Status History</h5>
+                <div class="card-body">
+                    @if (empty($history) || count($history) === 0)
+                        <p class="text-muted mb-0">No status changes recorded yet.</p>
+                    @else
+                        <ul class="timeline mb-0">
+                            @foreach ($history as $h)
+                                @php
+                                    $b = $historyBadges[$h->status] ?? ['bg-label-secondary', ucfirst((string) $h->status)];
+                                @endphp
+                                <li class="timeline-item timeline-item-transparent border-left-dashed">
+                                    <span class="timeline-point timeline-point-primary"></span>
+                                    <div class="timeline-event">
+                                        <div class="timeline-header mb-1">
+                                            <span class="badge {{ $b[0] }}">{{ $b[1] }}</span>
+                                            <small class="text-muted">
+                                                {{ $h->created_at ? date('d M Y, h:i A', strtotime($h->created_at)) : '-' }}
+                                            </small>
+                                        </div>
+                                        <p class="mb-1">
+                                            <strong>By:</strong> {{ !empty($h->admin_name) ? e($h->admin_name) : 'System' }}
+                                        </p>
+                                        @if (!empty($h->remarks))
+                                            <p class="mb-0 text-body">
+                                                <strong>Remarks:</strong> {{ e($h->remarks) }}
+                                            </p>
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
     <hr class="my-5" />
 @endsection
 

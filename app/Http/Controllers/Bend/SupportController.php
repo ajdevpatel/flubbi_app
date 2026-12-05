@@ -159,6 +159,14 @@ class SupportController extends Controller
                         "updated_at" => $now,
                     ]);
 
+                DB::table("support_ticket_history")->insert([
+                    "support_ticket_id" => $ticket->id,
+                    "status" => $status,
+                    "remarks" => "" !== $remarks ? $remarks : null,
+                    "changed_by" => $this->getLoginUserId(),
+                    "created_at" => $now,
+                ]);
+
                 $message = "Ticket updated.";
                 if ($status !== $ticket->status) {
                     $message .= $this->notifyStatusChange($ticket, $status, $remarks)
@@ -198,9 +206,22 @@ class SupportController extends Controller
             ->first();
 
         if (null != $table_data) {
+            $history = DB::table("support_ticket_history as h")
+                ->leftJoin("users as a", "a.id", "=", "h.changed_by")
+                ->where("h.support_ticket_id", $table_data->p_id)
+                ->orderBy("h.id", "desc")
+                ->select([
+                    "h.status",
+                    "h.remarks",
+                    "h.created_at",
+                    "a.name as admin_name",
+                ])
+                ->get();
+
             return view("backend.supportPostEdit", [
                 "data" => $table_data,
                 "statuses" => self::STATUSES,
+                "history" => $history,
             ]);
         }
         return redirect()->route("_supportPostIndex")->withErrors("please check edit records and try again.");
