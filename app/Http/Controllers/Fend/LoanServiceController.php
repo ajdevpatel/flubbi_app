@@ -1143,7 +1143,7 @@ class LoanServiceController extends Controller
             ]);
         });
 
-        $this->notifyApplicationReceived($loan, self::SERVICES[$type]["label"]);
+        $this->notifyPaymentSuccess($loan);
 
         $this->trackPurchase($request, $loan, $tz, $payment_id);
 
@@ -1198,17 +1198,17 @@ class LoanServiceController extends Controller
         ]);
     }
 
-    private function notifyApplicationReceived($loan, string $loan_type): void
+    private function notifyPaymentSuccess($loan): void
     {
-        $amount = (float) ($loan->eligible_amount ?? 0);
-        if ($amount <= 0) {
-            $amount = (float) config("web.cron.default_eligible_amount", 500000);
+        if ("self" === $loan->login_type) {
+            $this->queueWhatsapp("successful_payment_self_login", $loan, [
+                "login_link" => env("WA_CUSTOMER_PORTAL_URL") ?: "https://flubbi.in/login",
+            ]);
+
+            return;
         }
 
-        $this->queueWhatsapp("application_received", $loan, [
-            "loan_amount" => "₹" . rtrim(rtrim($this->amountFormatIndia((int) round($amount)), "0"), "."),
-            "loan_type" => $loan_type,
-        ]);
+        $this->queueWhatsapp("hire_agent_successful_payment", $loan, []);
     }
 
     private function queueWhatsapp(string $event, $loan, array $values): void

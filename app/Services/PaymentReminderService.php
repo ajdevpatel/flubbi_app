@@ -96,6 +96,12 @@ class PaymentReminderService
             if (1 !== (int) config("web.whatsapp.events." . $event . ".enabled", 0)) {
                 continue;
             }
+            if ("" !== (string) ($step["login_type"] ?? "") && (string) $step["login_type"] !== (string) $row->login_type) {
+                continue;
+            }
+            if (!empty($step["require_docs_pending"]) && !$this->docsPending($row)) {
+                continue;
+            }
             if ($this->alreadySent((int) $row->app_id, $event)) {
                 continue;
             }
@@ -146,9 +152,44 @@ class PaymentReminderService
             "loan_amount" => "₹" . $this->indianFormat((int) round($amount)),
             "loan_kind" => trim(preg_replace("/\s+loan$/i", "", $loan_type) ?? $loan_type),
             "executive_contact" => (string) config("web.whatsapp.executive_contact", ""),
+            "doc_whatsapp" => (string) config("web.whatsapp.doc_executive_whatsapp", ""),
             "whatsapp_contact" => (string) config("web.store_data.phone", ""),
             "support_email" => (string) config("web.store_data.support_mail", ""),
         ];
+    }
+
+    private function docsPending(object $row): bool
+    {
+        $la = DB::table("loan_applications")
+            ->where("id", $row->app_id)
+            ->select(["aadhar_front", "aadhar_back", "pan_front", "selfie", "employment_type"])
+            ->first();
+        if (!$la) {
+            return false;
+        }
+
+        foreach (["aadhar_front", "aadhar_back", "pan_front", "selfie"] as $col) {
+            if (empty($la->$col)) {
+                return true;
+            }
+        }
+
+        $income = "self_employed" === ($la->employment_type ?? "salaried")
+            ? ["business_proof", "gst_return", "income_tax_eturn", "bank_statement", "utility_bill", "cancel_cheque"]
+            : ["salary_slip", "bank_statement", "utility_bill", "cancel_cheque"];
+
+        $doc = DB::table("loan_documents")->where("loan_application_id", $row->app_id)->first();
+        if (!$doc) {
+            return true;
+        }
+
+        foreach ($income as $col) {
+            if (empty($doc->$col ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function indianFormat(int $amount): string
