@@ -101,7 +101,7 @@
                 </div>
                 <p class="text-center">
                   <span>Made with ❤️ By </span>
-                  <a href="https://wa.me/918530241214" target="_blank" rel="noopener">
+                  <a href="https://wa.me/918866231236" target="_blank" rel="noopener">
                     <span>Edigitrix</span>
                   </a>
                 </p>
