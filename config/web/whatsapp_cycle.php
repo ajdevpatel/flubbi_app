@@ -6,7 +6,7 @@ return [
 
     "test_numbers" => [
         "8866231236",
-        "8530241214",
+        "9769275689",
     ],
 
     "default_eligible_amount" => 500000,
