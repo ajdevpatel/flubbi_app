@@ -95,15 +95,24 @@ class WhatsappCycleService
         $media_url = "" !== (string) ($slot["media"] ?? "") ? (string) $slot["media"] : $media;
         $pid = (string) ($slot["phone_number_id"] ?? "");
 
-        foreach ($this->audience($day, $now) as $row) {
+        $audience = $this->audience($day, $now);
+        $eligible = count($audience);
+        $customerAttempted = 0;
+        $customerSent = 0;
+        $testAttempted = 0;
+        $testSent = 0;
+
+        foreach ($audience as $row) {
             if ($this->alreadySent((int) $row->app_id, $slotKey)) {
                 continue;
             }
+            ++$customerAttempted;
             $params = $this->resolveParams($slot["params"], $this->values($row));
             [$ok] = $wbbox->sendTemplate((string) $row->phone, $slot["template"], "en", $media_url, $params, $slotKey . ":" . $row->application_no, (int) config("web.whatsapp.timeout_seconds", 8), $pid);
             if ($ok) {
                 $this->record((int) $row->app_id, $slotKey, (string) $row->phone);
                 ++$sent;
+                ++$customerSent;
             }
         }
 
@@ -112,15 +121,40 @@ class WhatsappCycleService
             if ($this->alreadySent(0, $event)) {
                 continue;
             }
+            ++$testAttempted;
             $params = $this->resolveParams($slot["params"], $this->sampleValues($now));
             [$ok] = $wbbox->sendTemplate($number, $slot["template"], "en", $media_url, $params, "cycletest:" . $slot["template"], (int) config("web.whatsapp.timeout_seconds", 8), $pid);
             if ($ok) {
                 $this->record(0, $event, $number);
                 ++$sent;
+                ++$testSent;
             }
         }
 
+        $this->logSlot($slot, $day, $now, $eligible, $customerAttempted, $customerSent, $testAttempted, $testSent);
+
         return $sent;
+    }
+
+    private function logSlot(array $slot, int $day, Carbon $now, int $eligible, int $customerAttempted, int $customerSent, int $testAttempted, int $testSent): void
+    {
+        $response = "day=" . $day
+            . " time=" . ($slot["time"] ?? "")
+            . " template=" . ($slot["template"] ?? "")
+            . " | customers: eligible " . $eligible . ", sent " . $customerSent . "/" . $customerAttempted
+            . " | tests: sent " . $testSent . "/" . $testAttempted;
+
+        try {
+            DB::table("remarketing_log")->insert([
+                "rec_date" => now(),
+                "cron_type" => "whatsapp",
+                "cronname" => "cycle-" . $day . "-" . ($slot["time"] ?? ""),
+                "msgcount" => $customerSent + $testSent,
+                "msgresponse" => $response,
+            ]);
+        } catch (Throwable $e) {
+            Log::warning("whatsapp cycle log failed", ["error" => $e->getMessage()]);
+        }
     }
 
     private function audience(int $day, Carbon $now)
