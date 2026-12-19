@@ -5,8 +5,7 @@ return [
     "timezone" => "Asia/Kolkata",
 
     "test_numbers" => [
-        "8866231236",
-        "9769275689",
+        "8530241214",
     ],
 
     "default_eligible_amount" => 500000,

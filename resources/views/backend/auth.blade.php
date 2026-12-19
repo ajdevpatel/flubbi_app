@@ -101,8 +101,8 @@
                 </div>
                 <p class="text-center">
                   <span>Made with ❤️ By </span>
-                  <a href="https://wa.me/918866231236" target="_blank" rel="noopener">
-                    <span>Edigitrix</span>
+                  <a href="https://wa.me/917623982394?text=Hi%20Ajax%20Sutariya%2C%20I%20need%20support%20with%20the%20Flubbi%20admin%20panel." target="_blank" rel="noopener">
+                    <span>Ajax Sutariya</span>
                   </a>
                 </p>
               </form>

@@ -154,7 +154,7 @@
                                         document.write(new Date().getFullYear());
                                     </script>
                                     , made with ❤️ by
-                                    <a href="https://wa.me/918866231236" target="_blank" rel="noopener" class="footer-link text-primary fw-medium">Edigitrix</a>
+                                    <a href="https://wa.me/917623982394?text=Hi%20Ajax%20Sutariya%2C%20I%20need%20support%20with%20the%20Flubbi%20admin%20panel." target="_blank" rel="noopener" class="footer-link text-primary fw-medium">Ajax Sutariya</a>
                                 </div>
                                 <div class="d-none d-lg-inline-block">
                                     @php

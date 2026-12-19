@@ -100,7 +100,7 @@
 
     setTimeout(function () {
         window.sendOtp(
-            '917623982394', // mandatory
+            '91XXXXXXXXXX', // mandatory
             (data) => console.log('OTP sent successfully.', data),
             (error) => console.log('Error occurred', error)
         );
