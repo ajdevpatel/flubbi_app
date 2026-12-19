@@ -28,9 +28,9 @@
                         <th>Index</th>
                         <th>Logo</th>
                         <th>Bank</th>
-                        <th>Links</th>
                         <th>Status</th>
                         <th>Action</th>
+                        <th>Links</th>
                     </tr>
                 </thead>
             </table>

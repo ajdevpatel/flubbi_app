@@ -21,9 +21,9 @@ document.addEventListener("DOMContentLoaded", function () {
 				{ data: "DT_RowIndex", name: "DT_RowIndex" },
 				{ data: "logo_img", name: "logo_img" },
 				{ data: "bank", name: "bank" },
-				{ data: "links", name: "links" },
 				{ data: "status_badge", name: "status_badge" },
-				{ data: "action", name: "action" }
+				{ data: "action", name: "action" },
+				{ data: "links", name: "links" }
 			],
 			lengthMenu: window.lengthMenu,
 			pageLength: 10,
